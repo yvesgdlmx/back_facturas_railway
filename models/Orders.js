@@ -76,7 +76,7 @@ const Orders = db.define('orders', {
     },
     click_fee: {
         type: DataTypes.DECIMAL(10, 2),
-        allowNull: false
+        allowNull: true
     }
 }, 
     {
