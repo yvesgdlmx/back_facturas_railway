@@ -18,7 +18,7 @@ app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const origin = req.get('Origin');
     if (origin !== origen && (origin || !['GET', 'HEAD'].includes(req.method))) {
-        return res.status(403).json({ message: 'Origen no permitido.' });
+        return res.status(403).json({ message: 'Origin not allowed.' });
     }
     next();
 });
@@ -33,10 +33,10 @@ app.use('/api/consumo-material', consumoMaterialRoutes);
 app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (error.status === 400 || error.status === 413) {
-        return res.status(error.status).json({ message: 'Solicitud no válida.' });
+        return res.status(error.status).json({ message: 'Invalid request.' });
     }
     console.error('Error en la API', error.name);
-    res.status(500).json({ message: 'No se pudo completar la operación.' });
+    res.status(500).json({ message: 'Unable to complete the operation.' });
 });
 
 try {

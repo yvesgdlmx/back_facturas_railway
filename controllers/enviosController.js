@@ -8,7 +8,7 @@ import validator from 'validator';
 import smtp from '../config/correo.js';
 import generarPdfEnvio from '../pdf/envio.js';
 
-const charolaModificada = 'La charola cambió. Actualiza la vista y revisa los trabajos antes de continuar.';
+const charolaModificada = 'The box contents changed. Refresh and review the jobs before continuing.';
 const categorias = { TMEC: 'T-MEC', NO_TMEC: 'NO T-MEC' };
 const trabajos = { model: DetalleEnvio, as: 'trabajos' };
 const operador = { model: Usuario, as: 'operador', attributes: ['id', 'nombre'] };
@@ -23,14 +23,14 @@ const obtenerCharolas = async (req, res) => {
         res.json(charolas);
     } catch (error) {
         console.error('Error al obtener charolas', error.name);
-        res.status(500).json({ message: 'No se pudieron cargar las charolas.' });
+        res.status(500).json({ message: 'Unable to load the boxes.' });
     }
 };
 
 const agregarTrabajo = async (req, res) => {
     const { tipo, trabajo, id, revision } = req.body ?? {};
     if (!['TMEC', 'NO_TMEC'].includes(tipo) || typeof trabajo !== 'string' || !/^\d{1,50}$/.test(trabajo)) {
-        return res.status(400).json({ message: 'Selecciona una charola y escanea un número de trabajo.' });
+        return res.status(400).json({ message: 'Select a box and scan a job number.' });
     }
     try {
         const resultado = await db.transaction(async transaction => {
@@ -47,14 +47,14 @@ const agregarTrabajo = async (req, res) => {
             return { id: envio.id, revision: envio.revision, detalle };
         });
         if (!resultado) return res.status(409).json({ message: charolaModificada });
-        if (resultado.duplicado) return res.status(409).json({ message: 'El trabajo ' + trabajo + ' ya está en este envío.' });
+        if (resultado.duplicado) return res.status(409).json({ message: 'Job ' + trabajo + ' is already in this shipment.' });
         res.status(201).json(resultado);
     } catch (error) {
         if (error.name === 'SequelizeUniqueConstraintError') {
-            return res.status(409).json({ message: 'El trabajo ' + trabajo + ' ya está en este envío.' });
+            return res.status(409).json({ message: 'Job ' + trabajo + ' is already in this shipment.' });
         }
         console.error('Error al registrar trabajo', error.name);
-        res.status(500).json({ message: 'No se pudo registrar el trabajo. Revisa la charola.' });
+        res.status(500).json({ message: 'Unable to add the job. Check the box contents.' });
     }
 };
 
@@ -77,7 +77,7 @@ const retirarTrabajo = async (req, res) => {
         res.json(resultado);
     } catch (error) {
         console.error('Error al retirar trabajo', error.name);
-        res.status(500).json({ message: 'No se pudo retirar el trabajo.' });
+        res.status(500).json({ message: 'Unable to remove the job.' });
     }
 };
 
@@ -86,7 +86,7 @@ const asignarGuia = async (req, res) => {
     const { guia, revision } = req.body ?? {};
     const codigo = typeof guia === 'string' ? guia.replace(/\s/g, '').toUpperCase() : '';
     if (guia !== null && !/^[!-~]{1,80}$/.test(codigo)) {
-        return res.status(400).json({ message: 'Escanea una guía de hasta 80 caracteres sin espacios.' });
+        return res.status(400).json({ message: 'Scan a tracking number of up to 80 characters without spaces.' });
     }
     try {
         const resultado = await db.transaction(async transaction => {
@@ -103,10 +103,10 @@ const asignarGuia = async (req, res) => {
         res.json(resultado);
     } catch (error) {
         if (error.name === 'SequelizeUniqueConstraintError') {
-            return res.status(409).json({ message: 'La guía ya está asignada a otra charola o envío.' });
+            return res.status(409).json({ message: 'That tracking number is already assigned to another box or shipment.' });
         }
         console.error('Error al asignar guía', error.name);
-        res.status(500).json({ message: 'No se pudo actualizar la guía.' });
+        res.status(500).json({ message: 'Unable to update the tracking number.' });
     }
 };
 
@@ -134,12 +134,12 @@ const guardarEnvio = async (req, res) => {
                 if (!vista || vista.id !== (actual?.id ?? null) || vista.revision !== (actual?.revision ?? 0) ||
                     vista.guia !== (actual?.guia ?? null)) return { error: charolaModificada };
                 if (!actual || !detalles.some(item => item.envio_id === actual.id)) continue;
-                if (!actual.guia) return { error: 'Falta la guía de ' + categorias[tipo] + '.' };
+                if (!actual.guia) return { error: 'Missing tracking number for ' + categorias[tipo] + '.' };
                 ids[tipo] = actual.id;
             }
-            if (!detalles.length) return { error: 'Agrega al menos un trabajo al envío.' };
+            if (!detalles.length) return { error: 'Add at least one job to the shipment.' };
             if (new Set(detalles.map(item => item.trabajo)).size !== detalles.length) {
-                return { error: 'Hay trabajos repetidos entre las dos charolas. Retira los duplicados.' };
+                return { error: 'Some jobs appear in both boxes. Remove the duplicates.' };
             }
             const fecha_envio = new Date();
             const folio = await FolioEnvio.create({
@@ -152,7 +152,7 @@ const guardarEnvio = async (req, res) => {
         res.json(resultado);
     } catch (error) {
         console.error('Error al guardar envío', error.name);
-        res.status(500).json({ message: 'Revisa el historial antes de volver a guardar.' });
+        res.status(500).json({ message: 'Check shipment history before saving again.' });
     }
 };
 
@@ -180,7 +180,7 @@ const obtenerEnvios = async (req, res) => {
     const pagina = Number(req.query.pagina || 1);
     const buscar = String(req.query.buscar || '').replace(/\s/g, '').toUpperCase();
     if (!Number.isSafeInteger(pagina) || pagina < 1 || pagina > 1000000 || buscar.length > 80) {
-        return res.status(400).json({ message: 'Revisa los filtros.' });
+        return res.status(400).json({ message: 'Check your filters.' });
     }
     try {
         const filtro = {};
@@ -204,7 +204,7 @@ const obtenerEnvios = async (req, res) => {
         res.json({ envios, total: count });
     } catch (error) {
         console.error('Error al consultar envíos', error.name);
-        res.status(500).json({ message: 'No se pudo cargar el historial.' });
+        res.status(500).json({ message: 'Unable to load shipment history.' });
     }
 };
 
@@ -227,11 +227,11 @@ const obtenerEnvio = async (req, res) => {
     const { id } = req.params;
     try {
         const envio = await buscarEnvioGuardado(id);
-        if (!envio) return res.status(404).json({ message: 'Envío no encontrado.' });
+        if (!envio) return res.status(404).json({ message: 'Shipment not found.' });
         res.json({ ...envio, destinatario: destinatariosEnvio().join(', ') });
     } catch (error) {
         console.error('Error al consultar envío', error.name);
-        res.status(500).json({ message: 'No se pudo consultar el envío.' });
+        res.status(500).json({ message: 'Unable to load the shipment.' });
     }
 };
 
@@ -240,44 +240,43 @@ const procesandoCorreo = new Set();
 const enviarEnvioPorCorreo = async (req, res) => {
     const { id } = req.params;
     const destinos = destinatariosEnvio();
-    if (!/^[1-9]\d*$/.test(id)) return res.status(400).json({ message: 'Envío inválido.' });
+    if (!/^[1-9]\d*$/.test(id)) return res.status(400).json({ message: 'Invalid shipment.' });
     if (!smtp) {
-        return res.status(503).json({ message: 'Falta configurar el servicio de correo en el servidor.' });
+        return res.status(503).json({ message: 'Email is not configured on the server.' });
     }
     if (!destinos.length || destinos.some(direccion => !validator.isEmail(direccion))) {
-        return res.status(503).json({ message: 'Revisa las direcciones de ENVIO_DESTINATARIO. No se envió el PDF.' });
+        return res.status(503).json({ message: 'Check the email addresses in ENVIO_DESTINATARIO. The PDF was not sent.' });
     }
     if (req.body?.destinatario !== destinos.join(', ')) {
-        return res.status(409).json({ message: 'Actualiza el envío para confirmar los destinatarios.' });
+        return res.status(409).json({ message: 'Refresh the shipment to confirm the recipients.' });
     }
     if (procesandoCorreo.has(id)) {
-        return res.status(409).json({ message: 'Ya se está enviando este PDF.' });
+        return res.status(409).json({ message: 'This PDF is already being sent.' });
     }
     procesandoCorreo.add(id);
     try {
         const envio = await buscarEnvioGuardado(id);
-        if (!envio) return res.status(404).json({ message: 'Envío no encontrado.' });
+        if (!envio) return res.status(404).json({ message: 'Shipment not found.' });
         const archivo = await generarPdfEnvio(envio);
         const resumen = envio.secciones.map(item => item.nombre + ' · ' +
-            (item.guia ? 'Guía ' + item.guia + ' · Trabajos: ' + item.cantidad : 'Sin trabajos')).join('\n');
+            (item.guia ? 'Tracking number ' + item.guia + ' · Jobs: ' + item.cantidad : 'No jobs')).join('\n');
         const direcciones = destinos.map(address => ({ address }));
         const resultado = await smtp.sendMail({
             ...(destinos.length === 1 ? { to: direcciones } : { bcc: direcciones }),
-            subject: 'SATX LAB · Envío #' + id,
-            text: 'Adjuntamos el detalle del envío #' + id + '.\n\n' + resumen +
-                '\nTotal de trabajos: ' + envio.cantidad + '\n\nSATX LAB',
-            attachments: [{ filename: 'envio_' + id + '.pdf', content: archivo, contentType: 'application/pdf' }]
+            subject: 'SATX LAB · Shipment #' + id,
+            text: 'TOTAL JOBS: ' + envio.cantidad + '\n\n' + resumen + '\n\nSATX LAB',
+            attachments: [{ filename: 'shipment_' + id + '.pdf', content: archivo, contentType: 'application/pdf' }]
         });
         if (resultado.rejected?.length) {
             return res.status(502).json({
-                message: 'El servidor aceptó ' + resultado.accepted.length + ' de ' + destinos.length +
-                    ' destinatarios. Rechazó a ' + resultado.rejected.join(', ') + '. Reenviar repetirá el correo para quienes ya lo recibieron.'
+                message: 'The mail server accepted ' + resultado.accepted.length + ' of ' + destinos.length +
+                    ' recipients. Rejected addresses: ' + resultado.rejected.join(', ') + '. Resending will also send a duplicate to recipients who already received the email.'
             });
         }
-        res.json({ message: 'PDF enviado a ' + destinos.join(', ') + '.' });
+        res.json({ message: 'PDF sent to ' + destinos.join(', ') + '.' });
     } catch (error) {
         console.error('Error al enviar el PDF', error.code || error.name);
-        res.status(502).json({ message: 'No se pudo confirmar el envío del correo. Revisa el buzón antes de reintentar.' });
+        res.status(502).json({ message: 'Unable to confirm email delivery. Check the inbox before trying again.' });
     } finally {
         procesandoCorreo.delete(id);
     }

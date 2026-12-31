@@ -17,7 +17,7 @@ const getCostsByMonth = async (req, res) => {
   } catch (error) {
     console.error("Error al consultar los costes por mes:", error);
     res.status(500).json({
-      msg: "Ocurrió un error al obtener los datos",
+      msg: "Unable to load data.",
       error: error.message
     });
   }

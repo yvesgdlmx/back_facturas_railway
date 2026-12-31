@@ -12,7 +12,7 @@ const obtenerRegistrosPorMes = async (req, res) => {
     try {
         const { ano, mes } = req.params;
         if (!/^\d{4}$/.test(ano) || !/^(0?[1-9]|1[0-2])$/.test(mes)) {
-            return res.status(400).json({ message: 'Revisa el año y el mes.' });
+            return res.status(400).json({ message: 'Check the year and month.' });
         }
         const inicio = ano + '-' + mes.padStart(2, '0') + '-01';
         const siguiente = Number(mes) === 12 ? (Number(ano) + 1) + '-01-01' :
@@ -30,7 +30,7 @@ const obtenerRegistrosPorMes = async (req, res) => {
         res.json(registros);
     } catch (error) {
         console.error('Error al consultar el mes', error.name);
-        res.status(500).json({ message: 'No se pudo cargar el período.' });
+        res.status(500).json({ message: 'Unable to load data for this period.' });
     }
 }
 
@@ -78,7 +78,7 @@ const obtenerRegistrosPorSemana = async (req, res) => {
         res.json(registros);
     } catch (error) {
         console.error('Error al obtener los registros:', error);
-        res.status(500).json({ message: 'Error al obtener los registros' });
+        res.status(500).json({ message: 'Unable to load records.' });
     }
 };
 
@@ -113,7 +113,7 @@ const obtenerRegistrosPorRangoFechas = async (req, res) => {
         res.json(registros);
     } catch (error) {
         console.error('Error al obtener los registros:', error);
-        res.status(500).json({ message: 'Error al obtener los registros' });
+        res.status(500).json({ message: 'Unable to load records.' });
     }
 };
 

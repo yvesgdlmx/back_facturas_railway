@@ -16,7 +16,7 @@ const sumas = Object.entries(conceptos).map(([nombre, campo]) => [fn('SUM', lite
 const obtenerResumenMensual = async (req, res) => {
     const { ano } = req.params;
     if (!/^\d{4}$/.test(ano)) {
-        return res.status(400).json({ message: 'Año no válido' });
+        return res.status(400).json({ message: 'Invalid year' });
     }
     try {
         const [cobrados, mermas] = await Promise.all([
@@ -35,7 +35,7 @@ const obtenerResumenMensual = async (req, res) => {
         res.json({ cobrados, mermas });
     } catch (error) {
         console.error('Error al consultar el resumen mensual', error);
-        res.status(500).json({ message: 'No se pudo consultar el resumen mensual' });
+        res.status(500).json({ message: 'Unable to load the monthly summary.' });
     }
 };
 

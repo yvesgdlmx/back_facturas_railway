@@ -27,7 +27,7 @@ const obtenerRegistrosPorMesYAno = async (req, res) => {
         res.json(registros);
     } catch (error) {
         console.error('Error al obtener los registros: ', error);
-        res.status(500).json({ message: 'Error al obtener los registros'});
+        res.status(500).json({ message: 'Unable to load records.'});
     }
 }
 

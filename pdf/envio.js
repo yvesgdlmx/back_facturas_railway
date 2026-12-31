@@ -1,54 +1,61 @@
 import PDFDocument from 'pdfkit';
 import { buffer } from 'node:stream/consumers';
 
-const fecha = new Intl.DateTimeFormat('es-MX', {
-    timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'medium', hour12: false
+const fecha = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Mexico_City', month: '2-digit', day: '2-digit', year: 'numeric'
 });
 
 const generarPdfEnvio = envio => {
-    const doc = new PDFDocument({ size: 'LETTER', margin: 40, info: { Title: 'Envío #' + envio.id } });
+    const doc = new PDFDocument({ size: 'LETTER', margin: 40, info: { Title: 'SHIPPING' } });
     const contenido = buffer(doc);
-    let y;
+    const azul = '#1b2944';
+    const verde = '#10665e';
     let pagina = 0;
-    const encabezado = () => {
+    let y;
+
+    const iniciarPagina = () => {
         if (pagina++) doc.addPage();
-        doc.font('Helvetica-Bold').fontSize(19).fillColor('#223552')
-            .text('SATX LAB   /   Envío #' + envio.id, 40, 40)
-            .fontSize(13).fillColor('#12675e').text('Total: ' + envio.cantidad, 450, 45, { align: 'right' });
-        doc.font('Helvetica').fontSize(11).fillColor('#425570')
-            .text(fecha.format(envio.fecha_envio), 40, 74)
-            .text('Operador: ' + envio.operador.nombre, 40, 94);
-        doc.fontSize(9).text('Envío #' + envio.id + '    /    Página ' + pagina, 40, 729, { align: 'right' });
-        y = 128;
+        doc.font('Helvetica').fontSize(9).fillColor('#64748b')
+            .text('Page ' + pagina, 40, 734, { align: 'right' });
+        y = 40;
     };
-    const encabezadoSeccion = seccion => {
-        if (y + (seccion.cantidad ? 120 : 55) > 710) encabezado();
-        doc.roundedRect(40, y, 532, 50, 5).fill('#eaf5f2');
-        doc.font('Helvetica-Bold').fontSize(11).fillColor('#12675e')
-            .text(seccion.nombre + '   |   Trabajos: ' + seccion.cantidad, 52, y + 7)
-            .font('Courier-Bold').fontSize(10)
-            .text(seccion.guia ? 'Guía: ' + seccion.guia.match(/.{1,70}/g).join('\n') : 'Sin trabajos · Sin guía', 52, y + 23);
-        y += 54;
-        if (!seccion.cantidad) return;
-        doc.rect(40, y, 532, 26).fill('#eef2f8');
-        doc.fillColor('#25385f').font('Helvetica-Bold').fontSize(10)
-            .text('#', 50, y + 9).text('Trabajo', 94, y + 9).text('Fecha de escaneo', 375, y + 9);
-        y += 26;
-    };
-    encabezado();
+
+    iniciarPagina();
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(verde).text('SATX LAB', 40, y)
+        .fontSize(24).fillColor(azul).text('SHIPPING', 40, y + 16)
+        .fontSize(10).fillColor(verde).text('TOTAL JOBS', 430, y, { align: 'right' })
+        .fontSize(24).fillColor(azul).text(String(envio.cantidad), 430, y + 16, { align: 'right' });
+    doc.font('Helvetica').fontSize(11).fillColor('#425570')
+        .text('Ship date: ' + fecha.format(envio.fecha_envio), 40, y + 55)
+        .text('Operator: ' + envio.operador.nombre, 205, y + 55, { width: 367 });
+    y = doc.y;
+
     for (const seccion of envio.secciones) {
-        encabezadoSeccion(seccion);
-        seccion.trabajos.forEach((item, i) => {
-            const alto = item.trabajo.length > 40 ? 39 : 25;
-            if (y + alto > 710) encabezadoSeccion(seccion);
-            doc.font('Helvetica').fontSize(10).fillColor('#40536d')
-                .text(String(i + 1), 50, y + 8)
-                .text(item.trabajo.match(/.{1,40}/g).join('\n'), 94, y + 8)
-                .text(fecha.format(item.fecha_escaneo), 375, y + 8);
-            y += alto;
-            doc.moveTo(40, y).lineTo(572, y).strokeColor('#e3e9f1').stroke();
-        });
-        y += 16;
+        const { trabajos, guia, nombre, cantidad } = seccion;
+        const color = seccion.tipo === 'TMEC' ? verde : azul;
+        const alto = guia?.length > 60 ? 64 : 52;
+        // Mantiene la guía y la primera fila juntas aunque cambie la página.
+        if (y + 16 + alto + (cantidad ? 26 : 0) > 716) iniciarPagina();
+        else y += 16;
+        doc.roundedRect(40, y, 532, alto, 5).fill(seccion.tipo === 'TMEC' ? '#eaf5f2' : '#eef2f8');
+        doc.font('Helvetica-Bold').fontSize(12).fillColor(color)
+            .text(nombre, 52, y + 10)
+            .text('Jobs: ' + cantidad, 420, y + 10, { width: 140, align: 'right' });
+        doc.font('Courier').fontSize(10).fillColor(azul)
+            .text(guia ? 'Tracking number: ' + guia.match(/.{1,60}/g).join('\n') : 'No jobs · No tracking number', 52, y + 29);
+        y += alto;
+
+        const columnas = trabajos.some(item => item.trabajo.length > 18) ? 1 : 4;
+        const ancho = 532 / columnas;
+        for (let i = 0; i < cantidad; i += columnas) {
+            if (y + 26 > 716) iniciarPagina();
+            if ((i / columnas) % 2) doc.rect(40, y, 532, 26).fill('#f6f8fb');
+            doc.font('Courier-Bold').fontSize(10).fillColor(azul);
+            trabajos.slice(i, i + columnas).forEach(({ trabajo }, columna) => {
+                doc.text(trabajo, 52 + columna * ancho, y + 9, { lineBreak: false });
+            });
+            y += 26;
+        }
     }
     doc.end();
     return contenido;
